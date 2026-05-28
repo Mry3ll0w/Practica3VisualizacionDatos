@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empleabilidad de Egresados Universitarios en España · SIIU 2018-19</title>
+
+<!-- Librerías externas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ── Reset & tokens ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #21262d;
+  --border:    #30363d;
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --accent:    #f0a500;
+  --accent2:   #58a6ff;
+
+  /* Rama colours */
+  --c-edu:     #4ade80;
+  --c-art:     #f472b6;
+  --c-soc:     #a78bfa;
+  --c-neg:     #34d399;
+  --c-cie:     #60a5fa;
+  --c-inf:     #f97316;
+  --c-ing:     #facc15;
+  --c-sal:     #fb7185;
+  --c-ser:     #38bdf8;
+
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --r: 8px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+header {
+  padding: 48px 40px 32px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(240,165,0,.12), transparent);
+  pointer-events: none;
+}
+.header-inner { max-width: 1400px; margin: 0 auto; position: relative; }
+.header-tag {
+  display: inline-block;
+  background: rgba(240,165,0,.15);
+  color: var(--accent);
+  border: 1px solid rgba(240,165,0,.3);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+h1 em { font-style: italic; color: var(--accent); }
+.header-meta {
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 16px;
+}
+.header-meta span { display: flex; align-items: center; gap: 6px; }
+
+/* ── Layout ──────────────────────────────────────────────────────────── */
+.app { max-width: 1400px; margin: 0 auto; padding: 24px 40px 60px; }
+
+/* ── Tabs ────────────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+  overflow-x: auto;
+}
+.tab {
+  padding: 10px 18px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── Panels ──────────────────────────────────────────────────────────── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── Controls bar ────────────────────────────────────────────────────── */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+input[type="search"] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  padding: 8px 12px 8px 34px;
+  outline: none;
+  transition: border-color .2s;
+}
+input[type="search"]:focus { border-color: var(--accent2); }
+
+select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  padding: 8px 28px 8px 10px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: border-color .2s;
+}
+select:focus { border-color: var(--accent2); }
+
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--muted); color: var(--text); }
+.chip.active { border-color: currentColor; color: var(--text); font-weight: 600; }
+
+/* ── KPI cards ───────────────────────────────────────────────────────── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 18px;
+}
+.kpi-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.kpi-value { font-size: 28px; font-weight: 600; line-height: 1; }
+.kpi-sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+/* ── Chart containers ─────────────────────────────────────────────────── */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.chart-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+svg text { font-family: var(--font-body); }
+
+/* ── Tooltip ─────────────────────────────────────────────────────────── */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  max-width: 260px;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity .15s;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+#tooltip.show { opacity: 1; }
+#tooltip strong { display: block; font-size: 13px; margin-bottom: 4px; color: var(--text); }
+
+/* ── Table (Ranking) ─────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+th:hover { color: var(--text); }
+th.sorted { color: var(--accent); }
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:hover td { background: var(--surface2); }
+.rank-num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 28px; }
+
+/* Bar inline */
+.bar-inline {
+  height: 6px;
+  border-radius: 3px;
+  display: inline-block;
+  vertical-align: middle;
+  min-width: 2px;
+}
+
+/* Rama badge */
+.rama-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Grid for charts ─────────────────────────────────────────────────── */
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ── Legend ──────────────────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color .2s;
+}
+.legend-item:hover { color: var(--text); }
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Ficha detalle ─────────────────────────────────────────────────────── */
+#ficha {
+  position: fixed;
+  top: 0; right: -440px;
+  width: 420px;
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  z-index: 1000;
+  overflow-y: auto;
+  transition: right .3s cubic-bezier(.4,0,.2,1);
+  padding: 28px 24px;
+}
+#ficha.open { right: 0; }
+#ficha-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  width: 32px; height: 32px;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  transition: color .2s;
+}
+#ficha-close:hover { color: var(--text); }
+#ficha h3 { font-family: var(--font-display); font-size: 20px; margin: 8px 0 4px; line-height: 1.2; }
+.ficha-meta { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+.ficha-stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.ficha-stat:last-child { border-bottom: none; }
+.ficha-stat-label { color: var(--muted); }
+.ficha-stat-value { font-weight: 600; }
+
+/* ── Overlay ─────────────────────────────────────────────────────────── */
+#overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 999;
+  display: none;
+  cursor: pointer;
+}
+#overlay.show { display: block; }
+
+/* ── Footer ──────────────────────────────────────────────────────────── */
+footer {
+  text-align: center;
+  padding: 24px 40px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="header-tag">Datos abiertos · SIIU 2024</div>
+    <h1>Empleabilidad de<br><em>Egresados Universitarios</em><br>en España</h1>
+    <div class="header-meta">
+      <span>📊 111 campos de estudio</span>
+      <span>📅 Cohorte 2018–19 · seguimiento hasta 4 años</span>
+      <span>🏛 Fuente: SIIU — Ministerio de Ciencia, Innovación y Universidades</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── App ────────────────────────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="ranking">🏅 Ranking de empleabilidad</button>
+    <button class="tab" data-tab="evolucion">📈 Evolución temporal</button>
+    <button class="tab" data-tab="scatter">🥧 Afiliación y Contratos</button>
+    <button class="tab" data-tab="ramas">📊 Comparativa por rama</button>
+  </div>
+
+  <!-- ── PANEL 1: Ranking ──────────────────────────────────────────── -->
+  <div id="tab-ranking" class="panel active">
+
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <div class="controls">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" id="buscar" placeholder="Buscar titulación…">
+      </div>
+      <select id="sort-by">
+        <option value="indice">Índice compuesto</option>
+        <option value="t1">Tasa afiliación 1 año</option>
+        <option value="t2">Tasa afiliación 2 años</option>
+        <option value="t3">Tasa afiliación 3 años</option>
+        <option value="t4">Tasa afiliación 4 años</option>
+        <option value="indef">% Contratos indefinidos</option>
+        <option value="grupo_tit">% Grupo titulados</option>
+      </select>
+      <div class="chip-group" id="rama-chips"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Ranking de empleabilidad por campo de estudio</div>
+      <div class="chart-sub">Índice compuesto: 0,4 × tasa afiliación + 0,35 × % contratos indefinidos + 0,25 × % grupo titulados · Haz clic en una fila para ver el detalle</div>
+      <div class="tbl-wrap">
+        <table id="ranking-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-col="campo">Titulación</th>
+              <th data-col="rama">Rama</th>
+              <th data-col="indice" class="sorted">Índice ↓</th>
+              <th data-col="t1">Afil. 1a</th>
+              <th data-col="t2">Afil. 2a</th>
+              <th data-col="t4">Afil. 4a</th>
+              <th data-col="indef">% Indef.</th>
+              <th data-col="grupo_tit">% Gpo. Tit.</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 2: Evolución ─────────────────────────────────────────── -->
+  <div id="tab-evolucion" class="panel">
+    <div class="controls">
+      <select id="campo-select" style="min-width:280px; max-width:400px;"></select>
+      <select id="compare-select" style="min-width:280px; max-width:400px;"></select>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Evolución de la tasa de afiliación por año post-egreso</div>
+      <div class="chart-sub">Cohorte 2018–19 · porcentaje de egresados afiliados a la Seguridad Social al cabo de 1, 2, 3 y 4 años</div>
+      <svg id="line-chart"></svg>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribución de la tasa de afiliación por rama</div>
+      <div class="chart-sub">Tasa media de afiliación a 1 año por rama de conocimiento — cohorte 2018-19 · Haz clic en un sector para filtrar el ranking</div>
+      <div id="pie-rama-wrap" style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:32px;"></div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 3: Donuts ───────────────────────────────────────────── -->
+  <div id="tab-scatter" class="panel">
+
+    <div class="kpi-row" id="donut-kpis"></div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <!-- Donut 1: Tasa afiliacion por rama -->
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center">
+        <div style="width:100%">
+          <div class="chart-title">Tasa media de afiliación por rama</div>
+          <div class="chart-sub">Haz clic en un sector para ver el detalle de esa rama →</div>
+        </div>
+        <svg id="donut-afil"></svg>
+      </div>
+      <!-- Donut 2: Contratos rama seleccionada -->
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center">
+        <div style="width:100%">
+          <div class="chart-title" id="donut2-title">Tipo de contrato — <span id="donut2-rama">Todas las ramas</span></div>
+          <div class="chart-sub">% Indefinidos vs % Temporales · 1 año post-egreso</div>
+        </div>
+        <svg id="donut-contrato"></svg>
+      </div>
+    </div>
+
+    <!-- Tabla de campos de la rama seleccionada -->
+    <div class="chart-card">
+      <div class="chart-title" id="donut-table-title">Campos de estudio — <span id="donut-table-rama" style="color:var(--accent)">Todas las ramas</span></div>
+      <div class="chart-sub">Ordenados por tasa de afiliación a 1 año · Haz clic en un sector del gráfico para filtrar por rama</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Campo de estudio</th>
+              <th>Afil. 1 año</th>
+              <th>Afil. 4 años</th>
+              <th>% Indefinidos</th>
+              <th>Índice</th>
+            </tr>
+          </thead>
+          <tbody id="donut-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 4: Ramas ─────────────────────────────────────────────── -->
+  <div id="tab-ramas" class="panel">
+    <div class="grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Tasa media de afiliación por rama (1 año)</div>
+        <div class="chart-sub">Cohorte 2018-19</div>
+        <svg id="rama-bar1"></svg>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">% Contratos indefinidos por rama (1 año)</div>
+        <div class="chart-sub">Datos SIIU por tipo de contrato</div>
+        <svg id="rama-bar2"></svg>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Índice de empleabilidad — rango por rama</div>
+      <div class="chart-sub">Mínimo, mediana y máximo del índice compuesto dentro de cada rama</div>
+      <svg id="boxplot-chart"></svg>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ── Ficha lateral ─────────────────────────────────────────────────── -->
+<div id="overlay"></div>
+<div id="ficha">
+  <button id="ficha-close">✕</button>
+  <div id="ficha-content"></div>
+</div>
+
+<!-- ── Tooltip ───────────────────────────────────────────────────────── -->
+<div id="tooltip"></div>
+
+<!-- ── Footer ────────────────────────────────────────────────────────── -->
+<footer>
+  Fuente: <strong>Estadística de Afiliación a la SS de Egresados Universitarios</strong> — SIIU, Ministerio de Ciencia, Innovación y Universidades (edición 2024, cohorte 2018-19) ·
+  Visualización elaborada con datos abiertos para uso académico
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// DATOS
+// ═══════════════════════════════════════════════════════════════════════
+const DATOS = [{"campo": "Pedagogía", "rama": "Educación", "t1": 56.4, "t2": 51.1, "t3": 50.8, "t4": 45.4, "indef": 46.23, "grupo_tit": 44.74, "indice": 49.9}, {"campo": "Educación infantil", "rama": "Educación", "t1": 61.6, "t2": 56.1, "t3": 55.1, "t4": 49.0, "indef": 46.23, "grupo_tit": 44.74, "indice": 52.0}, {"campo": "Educación primaria", "rama": "Educación", "t1": 59.4, "t2": 54.6, "t3": 51.2, "t4": 45.8, "indef": 46.23, "grupo_tit": 44.74, "indice": 51.1}, {"campo": "Educación social", "rama": "Educación", "t1": 71.7, "t2": 66.0, "t3": 65.7, "t4": 59.2, "indef": 46.23, "grupo_tit": 44.74, "indice": 56.0}, {"campo": "Audiovisual, imagen y multimedia", "rama": "Artes y Humanidades", "t1": 48.7, "t2": 42.9, "t3": 45.2, "t4": 39.4, "indef": 42.03, "grupo_tit": 27.13, "indice": 41.0}, {"campo": "Diseño", "rama": "Artes y Humanidades", "t1": 57.1, "t2": 52.1, "t3": 55.9, "t4": 50.9, "indef": 42.03, "grupo_tit": 27.13, "indice": 44.3}, {"campo": "Bellas artes", "rama": "Artes y Humanidades", "t1": 31.3, "t2": 27.4, "t3": 27.9, "t4": 24.0, "indef": 42.03, "grupo_tit": 27.13, "indice": 34.0}, {"campo": "Historia del arte", "rama": "Artes y Humanidades", "t1": 37.8, "t2": 34.1, "t3": 32.4, "t4": 28.2, "indef": 42.03, "grupo_tit": 27.13, "indice": 36.6}, {"campo": "Conservación y restauración", "rama": "Artes y Humanidades", "t1": 32.2, "t2": 28.1, "t3": 29.4, "t4": 24.8, "indef": 42.03, "grupo_tit": 27.13, "indice": 34.4}, {"campo": "Artes escénicas", "rama": "Artes y Humanidades", "t1": 60.3, "t2": 50.4, "t3": 58.9, "t4": 49.0, "indef": 42.03, "grupo_tit": 27.13, "indice": 45.6}, {"campo": "Música", "rama": "Artes y Humanidades", "t1": 43.0, "t2": 39.3, "t3": 36.6, "t4": 32.0, "indef": 42.03, "grupo_tit": 27.13, "indice": 38.7}, {"campo": "Arqueología", "rama": "Artes y Humanidades", "t1": 30.2, "t2": 26.0, "t3": 27.4, "t4": 23.2, "indef": 42.03, "grupo_tit": 27.13, "indice": 33.6}, {"campo": "Historia", "rama": "Artes y Humanidades", "t1": 31.4, "t2": 27.7, "t3": 25.6, "t4": 21.6, "indef": 42.03, "grupo_tit": 27.13, "indice": 34.1}, {"campo": "Filosofía", "rama": "Artes y Humanidades", "t1": 33.2, "t2": 28.5, "t3": 28.6, "t4": 22.9, "indef": 42.03, "grupo_tit": 27.13, "indice": 34.8}, {"campo": "Humanidades", "rama": "Artes y Humanidades", "t1": 47.0, "t2": 43.8, "t3": 40.5, "t4": 36.5, "indef": 42.03, "grupo_tit": 27.13, "indice": 40.3}, {"campo": "Lengua inglesa", "rama": "Artes y Humanidades", "t1": 38.0, "t2": 34.1, "t3": 32.3, "t4": 28.2, "indef": 42.03, "grupo_tit": 27.13, "indice": 36.7}, {"campo": "Lenguas clásicas", "rama": "Artes y Humanidades", "t1": 25.8, "t2": 23.5, "t3": 22.4, "t4": 20.5, "indef": 42.03, "grupo_tit": 27.13, "indice": 31.8}, {"campo": "Otras lenguas extranjeras", "rama": "Artes y Humanidades", "t1": 29.9, "t2": 26.1, "t3": 25.6, "t4": 21.5, "indef": 42.03, "grupo_tit": 27.13, "indice": 33.5}, {"campo": "Traducción e interpretación", "rama": "Artes y Humanidades", "t1": 36.9, "t2": 33.2, "t3": 35.3, "t4": 31.7, "indef": 42.03, "grupo_tit": 27.13, "indice": 36.2}, {"campo": "Lenguas y dialectos españoles", "rama": "Artes y Humanidades", "t1": 34.1, "t2": 30.5, "t3": 28.1, "t4": 24.6, "indef": 42.03, "grupo_tit": 27.13, "indice": 35.1}, {"campo": "Literatura", "rama": "Artes y Humanidades", "t1": 37.2, "t2": 35.8, "t3": 35.9, "t4": 34.2, "indef": 42.03, "grupo_tit": 27.13, "indice": 36.4}, {"campo": "Lenguas modernas y aplicadas", "rama": "Artes y Humanidades", "t1": 38.3, "t2": 33.9, "t3": 38.5, "t4": 34.0, "indef": 42.03, "grupo_tit": 27.13, "indice": 36.8}, {"campo": "Economía", "rama": "CC. Sociales y Documentación", "t1": 57.4, "t2": 54.4, "t3": 55.6, "t4": 52.6, "indef": 47.42, "grupo_tit": 30.83, "indice": 47.3}, {"campo": "Política y gestión pública", "rama": "CC. Sociales y Documentación", "t1": 43.4, "t2": 39.8, "t3": 36.4, "t4": 32.5, "indef": 47.42, "grupo_tit": 30.83, "indice": 41.7}, {"campo": "Relaciones internacionales", "rama": "CC. Sociales y Documentación", "t1": 33.4, "t2": 29.8, "t3": 33.2, "t4": 29.4, "indef": 47.42, "grupo_tit": 30.83, "indice": 37.7}, {"campo": "Psicología", "rama": "CC. Sociales y Documentación", "t1": 43.6, "t2": 39.0, "t3": 35.3, "t4": 30.0, "indef": 47.42, "grupo_tit": 30.83, "indice": 41.7}, {"campo": "Antropología social y cultural", "rama": "CC. Sociales y Documentación", "t1": 46.6, "t2": 41.0, "t3": 42.5, "t4": 34.9, "indef": 47.42, "grupo_tit": 30.83, "indice": 42.9}, {"campo": "Criminología", "rama": "CC. Sociales y Documentación", "t1": 45.7, "t2": 42.0, "t3": 38.9, "t4": 34.0, "indef": 47.42, "grupo_tit": 30.83, "indice": 42.6}, {"campo": "Estudios y gestión de la cultura", "rama": "CC. Sociales y Documentación", "t1": 64.0, "t2": 55.9, "t3": 65.5, "t4": 56.9, "indef": 47.42, "grupo_tit": 30.83, "indice": 49.9}, {"campo": "Geografía", "rama": "CC. Sociales y Documentación", "t1": 26.7, "t2": 22.4, "t3": 19.2, "t4": 17.9, "indef": 47.42, "grupo_tit": 30.83, "indice": 35.0}, {"campo": "Sociología", "rama": "CC. Sociales y Documentación", "t1": 47.1, "t2": 41.6, "t3": 42.6, "t4": 36.3, "indef": 47.42, "grupo_tit": 30.83, "indice": 43.1}, {"campo": "Estudios regionales", "rama": "CC. Sociales y Documentación", "t1": 29.1, "t2": 25.2, "t3": 22.7, "t4": 19.6, "indef": 47.42, "grupo_tit": 30.83, "indice": 35.9}, {"campo": "Otras ciencias sociales y jurídicas", "rama": "CC. Sociales y Documentación", "t1": 24.2, "t2": 21.7, "t3": 24.2, "t4": 21.7, "indef": 47.42, "grupo_tit": 30.83, "indice": 34.0}, {"campo": "Comunicación", "rama": "CC. Sociales y Documentación", "t1": 61.1, "t2": 56.6, "t3": 51.1, "t4": 46.4, "indef": 47.42, "grupo_tit": 30.83, "indice": 48.7}, {"campo": "Periodismo", "rama": "CC. Sociales y Documentación", "t1": 55.6, "t2": 50.8, "t3": 54.9, "t4": 49.9, "indef": 47.42, "grupo_tit": 30.83, "indice": 46.6}, {"campo": "Información y documentación", "rama": "CC. Sociales y Documentación", "t1": 65.8, "t2": 62.0, "t3": 59.2, "t4": 56.4, "indef": 47.42, "grupo_tit": 30.83, "indice": 50.6}, {"campo": "Finanzas y contabilidad", "rama": "Negocios, Adm. y Derecho", "t1": 63.9, "t2": 60.1, "t3": 61.3, "t4": 57.6, "indef": 47.42, "grupo_tit": 30.83, "indice": 49.8}, {"campo": "Administración y empresa", "rama": "Negocios, Adm. y Derecho", "t1": 66.4, "t2": 63.3, "t3": 63.6, "t4": 60.2, "indef": 47.42, "grupo_tit": 30.83, "indice": 50.9}, {"campo": "Relaciones laborales y recursos humanos", "rama": "Negocios, Adm. y Derecho", "t1": 67.2, "t2": 62.4, "t3": 60.2, "t4": 54.3, "indef": 47.42, "grupo_tit": 30.83, "indice": 51.2}, {"campo": "Gestión y administración pública", "rama": "Negocios, Adm. y Derecho", "t1": 60.5, "t2": 57.6, "t3": 45.4, "t4": 40.0, "indef": 47.42, "grupo_tit": 30.83, "indice": 48.5}, {"campo": "Marketing", "rama": "Negocios, Adm. y Derecho", "t1": 64.9, "t2": 59.7, "t3": 62.7, "t4": 57.2, "indef": 47.42, "grupo_tit": 30.83, "indice": 50.3}, {"campo": "Protocolo y eventos", "rama": "Negocios, Adm. y Derecho", "t1": 61.3, "t2": 54.9, "t3": 56.2, "t4": 48.7, "indef": 47.42, "grupo_tit": 30.83, "indice": 48.8}, {"campo": "Publicidad y relaciones públicas", "rama": "Negocios, Adm. y Derecho", "t1": 59.8, "t2": 54.6, "t3": 58.8, "t4": 53.4, "indef": 47.42, "grupo_tit": 30.83, "indice": 48.2}, {"campo": "Comercio", "rama": "Negocios, Adm. y Derecho", "t1": 57.0, "t2": 51.9, "t3": 53.2, "t4": 47.2, "indef": 47.42, "grupo_tit": 30.83, "indice": 47.1}, {"campo": "Derecho", "rama": "Negocios, Adm. y Derecho", "t1": 38.7, "t2": 35.5, "t3": 32.6, "t4": 29.3, "indef": 47.42, "grupo_tit": 30.83, "indice": 39.8}, {"campo": "Biología", "rama": "Ciencias", "t1": 29.0, "t2": 25.2, "t3": 26.6, "t4": 22.9, "indef": 46.02, "grupo_tit": 34.07, "indice": 36.2}, {"campo": "Bioquímica", "rama": "Ciencias", "t1": 20.9, "t2": 17.5, "t3": 19.6, "t4": 16.4, "indef": 46.02, "grupo_tit": 34.07, "indice": 33.0}, {"campo": "Biotecnología", "rama": "Ciencias", "t1": 26.2, "t2": 23.2, "t3": 24.6, "t4": 21.8, "indef": 46.02, "grupo_tit": 34.07, "indice": 35.1}, {"campo": "Biomedicina", "rama": "Ciencias", "t1": 29.9, "t2": 28.1, "t3": 29.6, "t4": 27.7, "indef": 46.02, "grupo_tit": 34.07, "indice": 36.6}, {"campo": "Ciencias ambientales", "rama": "Ciencias", "t1": 44.0, "t2": 39.2, "t3": 40.8, "t4": 35.6, "indef": 46.02, "grupo_tit": 34.07, "indice": 42.2}, {"campo": "Química", "rama": "Ciencias", "t1": 38.4, "t2": 35.2, "t3": 35.0, "t4": 31.8, "indef": 46.02, "grupo_tit": 34.07, "indice": 40.0}, {"campo": "Ciencias del mar", "rama": "Ciencias", "t1": 26.8, "t2": 21.4, "t3": 23.3, "t4": 18.6, "indef": 46.02, "grupo_tit": 34.07, "indice": 35.3}, {"campo": "Geografía y ordenación del territorio", "rama": "Ciencias", "t1": 41.5, "t2": 36.1, "t3": 34.8, "t4": 28.4, "indef": 46.02, "grupo_tit": 34.07, "indice": 41.2}, {"campo": "Geología", "rama": "Ciencias", "t1": 37.4, "t2": 34.0, "t3": 30.9, "t4": 27.9, "indef": 46.02, "grupo_tit": 34.07, "indice": 39.6}, {"campo": "Física", "rama": "Ciencias", "t1": 35.1, "t2": 33.6, "t3": 32.3, "t4": 31.0, "indef": 46.02, "grupo_tit": 34.07, "indice": 38.7}, {"campo": "Matemáticas", "rama": "Ciencias", "t1": 48.4, "t2": 46.7, "t3": 46.6, "t4": 44.8, "indef": 46.02, "grupo_tit": 34.07, "indice": 44.0}, {"campo": "Estadística", "rama": "Ciencias", "t1": 70.3, "t2": 68.8, "t3": 69.9, "t4": 68.2, "indef": 46.02, "grupo_tit": 34.07, "indice": 52.8}, {"campo": "Desarrollo de software y de aplicaciones", "rama": "Informática", "t1": 82.3, "t2": 81.3, "t3": 80.8, "t4": 79.5, "indef": 65.14, "grupo_tit": 53.73, "indice": 69.2}, {"campo": "Desarrollo de videojuegos", "rama": "Informática", "t1": 60.6, "t2": 59.5, "t3": 59.8, "t4": 58.5, "indef": 65.14, "grupo_tit": 53.73, "indice": 60.5}, {"campo": "Ingeniería multimedia", "rama": "Informática", "t1": 76.5, "t2": 74.4, "t3": 72.2, "t4": 70.4, "indef": 65.14, "grupo_tit": 53.73, "indice": 66.8}, {"campo": "Informática", "rama": "Informática", "t1": 79.9, "t2": 78.6, "t3": 77.3, "t4": 75.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 68.2}, {"campo": "Otras informática", "rama": "Informática", "t1": 57.8, "t2": 55.9, "t3": 55.9, "t4": 54.0, "indef": 65.14, "grupo_tit": 53.73, "indice": 59.3}, {"campo": "Ingeniería química industrial", "rama": "Ingeniería e Industria", "t1": 48.9, "t2": 45.0, "t3": 44.5, "t4": 40.6, "indef": 65.14, "grupo_tit": 53.73, "indice": 55.8}, {"campo": "Ingeniería medioambiental", "rama": "Ingeniería e Industria", "t1": 57.6, "t2": 52.4, "t3": 56.7, "t4": 50.1, "indef": 65.14, "grupo_tit": 53.73, "indice": 59.3}, {"campo": "Ingeniería de la energía", "rama": "Ingeniería e Industria", "t1": 59.0, "t2": 55.2, "t3": 57.2, "t4": 53.3, "indef": 65.14, "grupo_tit": 53.73, "indice": 59.8}, {"campo": "Ingeniería eléctrica", "rama": "Ingeniería e Industria", "t1": 74.9, "t2": 72.0, "t3": 67.8, "t4": 64.4, "indef": 65.14, "grupo_tit": 53.73, "indice": 66.2}, {"campo": "Ingeniería de computadores", "rama": "Ingeniería e Industria", "t1": 81.9, "t2": 80.9, "t3": 81.2, "t4": 80.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 69.0}, {"campo": "Ingeniería de sonido e imagen", "rama": "Ingeniería e Industria", "t1": 74.3, "t2": 72.6, "t3": 71.3, "t4": 69.2, "indef": 65.14, "grupo_tit": 53.73, "indice": 65.9}, {"campo": "Ingeniería de telecomunicación", "rama": "Ingeniería e Industria", "t1": 66.9, "t2": 65.4, "t3": 62.1, "t4": 60.6, "indef": 65.14, "grupo_tit": 53.73, "indice": 63.0}, {"campo": "Ingeniería electrónica industrial y automática", "rama": "Ingeniería e Industria", "t1": 67.0, "t2": 64.6, "t3": 62.0, "t4": 59.7, "indef": 65.14, "grupo_tit": 53.73, "indice": 63.0}, {"campo": "Ingeniería en electrónica", "rama": "Ingeniería e Industria", "t1": 76.4, "t2": 74.7, "t3": 70.8, "t4": 69.3, "indef": 65.14, "grupo_tit": 53.73, "indice": 66.8}, {"campo": "Ingeniería en diseño industrial y desarrollo del producto", "rama": "Ingeniería e Industria", "t1": 62.1, "t2": 58.5, "t3": 59.4, "t4": 55.6, "indef": 65.14, "grupo_tit": 53.73, "indice": 61.1}, {"campo": "Ingeniería en tecnologías industriales", "rama": "Ingeniería e Industria", "t1": 38.0, "t2": 35.5, "t3": 34.8, "t4": 32.2, "indef": 65.14, "grupo_tit": 53.73, "indice": 51.5}, {"campo": "Ingeniería mecánica", "rama": "Ingeniería e Industria", "t1": 66.1, "t2": 63.2, "t3": 60.3, "t4": 57.3, "indef": 65.14, "grupo_tit": 53.73, "indice": 62.7}, {"campo": "Ingeniería aeronáutica", "rama": "Ingeniería e Industria", "t1": 46.0, "t2": 43.1, "t3": 43.6, "t4": 40.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 54.6}, {"campo": "Ingeniería naval y oceánica", "rama": "Ingeniería e Industria", "t1": 58.0, "t2": 53.5, "t3": 53.4, "t4": 50.3, "indef": 65.14, "grupo_tit": 53.73, "indice": 59.4}, {"campo": "Ingeniería de organización industrial", "rama": "Ingeniería e Industria", "t1": 73.6, "t2": 71.7, "t3": 74.7, "t4": 72.5, "indef": 65.14, "grupo_tit": 53.73, "indice": 65.7}, {"campo": "Nanotecnología", "rama": "Ingeniería e Industria", "t1": 35.6, "t2": 32.9, "t3": 34.5, "t4": 31.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 50.5}, {"campo": "Ciencia y tecnología de los alimentos", "rama": "Ingeniería e Industria", "t1": 54.4, "t2": 49.5, "t3": 51.3, "t4": 45.7, "indef": 65.14, "grupo_tit": 53.73, "indice": 58.0}, {"campo": "Enología", "rama": "Ingeniería e Industria", "t1": 62.5, "t2": 54.3, "t3": 59.5, "t4": 53.4, "indef": 65.14, "grupo_tit": 53.73, "indice": 61.2}, {"campo": "Ingeniería alimentaria", "rama": "Ingeniería e Industria", "t1": 65.2, "t2": 60.6, "t3": 63.4, "t4": 59.5, "indef": 65.14, "grupo_tit": 53.73, "indice": 62.3}, {"campo": "Ingeniería de materiales", "rama": "Ingeniería e Industria", "t1": 53.9, "t2": 51.3, "t3": 49.3, "t4": 46.3, "indef": 65.14, "grupo_tit": 53.73, "indice": 57.8}, {"campo": "Ingeniería de minas y  energía", "rama": "Ingeniería e Industria", "t1": 56.4, "t2": 53.6, "t3": 51.6, "t4": 48.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 58.8}, {"campo": "Arquitectura", "rama": "Ingeniería e Industria", "t1": 47.0, "t2": 43.8, "t3": 38.0, "t4": 35.0, "indef": 65.14, "grupo_tit": 53.73, "indice": 55.0}, {"campo": "Ingeniería geomática, topografía y cartografía", "rama": "Ingeniería e Industria", "t1": 69.8, "t2": 66.7, "t3": 58.1, "t4": 56.0, "indef": 65.14, "grupo_tit": 53.73, "indice": 64.2}, {"campo": "Arquitectura técnica", "rama": "Ingeniería e Industria", "t1": 77.0, "t2": 73.7, "t3": 71.8, "t4": 68.7, "indef": 65.14, "grupo_tit": 53.73, "indice": 67.0}, {"campo": "Ingeniería civil", "rama": "Ingeniería e Industria", "t1": 56.2, "t2": 52.5, "t3": 42.5, "t4": 38.4, "indef": 65.14, "grupo_tit": 53.73, "indice": 58.7}, {"campo": "Ingeniería agraria y agroalimentaria", "rama": "Ingeniería e Industria", "t1": 55.7, "t2": 52.3, "t3": 48.3, "t4": 44.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 58.5}, {"campo": "Ingeniería agrícola, agropecuaria y medio rural", "rama": "Ingeniería e Industria", "t1": 65.0, "t2": 61.3, "t3": 57.8, "t4": 54.4, "indef": 65.14, "grupo_tit": 53.73, "indice": 62.2}, {"campo": "Ingeniería forestal y montes", "rama": "Ingeniería e Industria", "t1": 60.3, "t2": 55.7, "t3": 49.2, "t4": 43.5, "indef": 65.14, "grupo_tit": 53.73, "indice": 60.4}, {"campo": "Veterinaria", "rama": "Ingeniería e Industria", "t1": 60.3, "t2": 57.0, "t3": 59.1, "t4": 55.8, "indef": 65.14, "grupo_tit": 53.73, "indice": 60.3}, {"campo": "Odontología", "rama": "Salud y Servicios Sociales", "t1": 47.7, "t2": 45.9, "t3": 49.3, "t4": 47.6, "indef": 31.33, "grupo_tit": 75.65, "indice": 48.9}, {"campo": "Medicina", "rama": "Salud y Servicios Sociales", "t1": 17.2, "t2": 7.6, "t3": 15.2, "t4": 5.4, "indef": 31.33, "grupo_tit": 75.65, "indice": 36.8}, {"campo": "Enfermería", "rama": "Salud y Servicios Sociales", "t1": 85.1, "t2": 70.0, "t3": 84.6, "t4": 67.8, "indef": 31.33, "grupo_tit": 75.65, "indice": 63.9}, {"campo": "Ingeniería biomédica y de la salud", "rama": "Salud y Servicios Sociales", "t1": 47.4, "t2": 45.1, "t3": 47.1, "t4": 44.9, "indef": 31.33, "grupo_tit": 75.65, "indice": 48.8}, {"campo": "Óptica y optometría", "rama": "Salud y Servicios Sociales", "t1": 80.5, "t2": 77.5, "t3": 76.5, "t4": 73.4, "indef": 31.33, "grupo_tit": 75.65, "indice": 62.1}, {"campo": "Fisioterapia", "rama": "Salud y Servicios Sociales", "t1": 63.5, "t2": 59.4, "t3": 61.7, "t4": 57.2, "indef": 31.33, "grupo_tit": 75.65, "indice": 55.3}, {"campo": "Logopedia", "rama": "Salud y Servicios Sociales", "t1": 71.4, "t2": 67.0, "t3": 69.7, "t4": 64.8, "indef": 31.33, "grupo_tit": 75.65, "indice": 58.4}, {"campo": "Nutrición humana y dietética", "rama": "Salud y Servicios Sociales", "t1": 58.1, "t2": 53.6, "t3": 48.4, "t4": 43.2, "indef": 31.33, "grupo_tit": 75.65, "indice": 53.1}, {"campo": "Podología", "rama": "Salud y Servicios Sociales", "t1": 78.0, "t2": 75.0, "t3": 75.1, "t4": 71.1, "indef": 31.33, "grupo_tit": 75.65, "indice": 61.1}, {"campo": "Terapia ocupacional", "rama": "Salud y Servicios Sociales", "t1": 72.7, "t2": 66.0, "t3": 71.1, "t4": 65.3, "indef": 31.33, "grupo_tit": 75.65, "indice": 59.0}, {"campo": "Farmacia", "rama": "Salud y Servicios Sociales", "t1": 68.3, "t2": 64.3, "t3": 64.1, "t4": 59.6, "indef": 31.33, "grupo_tit": 75.65, "indice": 57.2}, {"campo": "Trabajo social", "rama": "Salud y Servicios Sociales", "t1": 63.2, "t2": 57.2, "t3": 55.9, "t4": 49.2, "indef": 31.33, "grupo_tit": 75.65, "indice": 55.2}, {"campo": "Gastronomía y artes culinarias", "rama": "Servicios", "t1": 57.4, "t2": 52.7, "t3": 54.5, "t4": 49.7, "indef": 47.42, "grupo_tit": 30.83, "indice": 47.3}, {"campo": "Gestión hotelera", "rama": "Servicios", "t1": 40.8, "t2": 37.9, "t3": 37.8, "t4": 36.6, "indef": 47.42, "grupo_tit": 30.83, "indice": 40.6}, {"campo": "Actividad física y del deporte", "rama": "Servicios", "t1": 61.4, "t2": 56.3, "t3": 56.0, "t4": 50.8, "indef": 47.42, "grupo_tit": 30.83, "indice": 48.8}, {"campo": "Turismo", "rama": "Servicios", "t1": 56.9, "t2": 50.5, "t3": 53.6, "t4": 47.1, "indef": 47.42, "grupo_tit": 30.83, "indice": 47.1}, {"campo": "Enseñanza militar", "rama": "Servicios", "t1": 100.0, "t2": 100.0, "t3": 100.0, "t4": 100.0, "indef": 47.42, "grupo_tit": 30.83, "indice": 64.3}, {"campo": "Protección de la propiedad y las personas", "rama": "Servicios", "t1": 50.2, "t2": 49.8, "t3": 65.5, "t4": 63.7, "indef": 47.42, "grupo_tit": 30.83, "indice": 44.4}, {"campo": "Náutica y transporte marítimo", "rama": "Servicios", "t1": 49.8, "t2": 43.2, "t3": 48.9, "t4": 40.8, "indef": 47.42, "grupo_tit": 30.83, "indice": 44.2}, {"campo": "Servicios de transporte aéreo", "rama": "Servicios", "t1": 75.6, "t2": 73.2, "t3": 71.5, "t4": 69.4, "indef": 47.42, "grupo_tit": 30.83, "indice": 54.5}];
+
+// ── Colores por rama ────────────────────────────────────────────────────
+const RAMA_COLOR = {
+  'Educación':                      '#4ade80',
+  'Artes y Humanidades':            '#f472b6',
+  'CC. Sociales y Documentación':   '#a78bfa',
+  'Negocios, Adm. y Derecho':       '#34d399',
+  'Ciencias':                       '#60a5fa',
+  'Informática':                    '#f97316',
+  'Ingeniería e Industria':         '#facc15',
+  'Salud y Servicios Sociales':     '#fb7185',
+  'Servicios':                      '#38bdf8',
+};
+const RAMAS = Object.keys(RAMA_COLOR);
+
+// ── Tooltip helpers ──────────────────────────────────────────────────────
+const tip = document.getElementById('tooltip');
+function showTip(html, x, y) {
+  tip.innerHTML = html;
+  tip.classList.add('show');
+  moveTip(x, y);
+}
+function moveTip(x, y) {
+  const w = 270, h = tip.offsetHeight;
+  tip.style.left = (x + 14 + w > window.innerWidth ? x - w - 8 : x + 14) + 'px';
+  tip.style.top  = (y + h + 10 > window.innerHeight ? y - h - 8 : y + 8)  + 'px';
+}
+function hideTip() { tip.classList.remove('show'); }
+
+// ── Rama badge HTML ──────────────────────────────────────────────────────
+function ramaBadge(rama) {
+  const c = RAMA_COLOR[rama] || '#888';
+  return `<span class="rama-badge" style="background:${c}22;color:${c}">${rama}</span>`;
+}
+
+// ── Ficha lateral ────────────────────────────────────────────────────────
+function openFicha(d) {
+  const trend = d.t4 ? (d.t4 > d.t1 ? '↑' : d.t4 < d.t1 ? '↓' : '→') : '—';
+  const trendColor = d.t4 > d.t1 ? '#4ade80' : '#fb7185';
+  document.getElementById('ficha-content').innerHTML = `
+    ${ramaBadge(d.rama)}
+    <h3>${d.campo}</h3>
+    <p class="ficha-meta">Cohorte 2018-19 · Datos SIIU</p>
+    <div class="ficha-stat"><span class="ficha-stat-label">Índice compuesto</span><span class="ficha-stat-value" style="color:var(--accent)">${d.indice}</span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">Tasa afiliación 1 año</span><span class="ficha-stat-value">${d.t1}%</span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">Tasa afiliación 2 años</span><span class="ficha-stat-value">${d.t2 ?? '—'}%</span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">Tasa afiliación 3 años</span><span class="ficha-stat-value">${d.t3 ?? '—'}%</span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">Tasa afiliación 4 años</span><span class="ficha-stat-value">${d.t4 ?? '—'}% <span style="color:${trendColor}">${trend}</span></span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">% Contratos indefinidos (rama)</span><span class="ficha-stat-value">${d.indef}%</span></div>
+    <div class="ficha-stat"><span class="ficha-stat-label">% Grupo titulados (rama)</span><span class="ficha-stat-value">${d.grupo_tit}%</span></div>
+  `;
+  document.getElementById('ficha').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+document.getElementById('ficha-close').onclick = closeFicha;
+document.getElementById('overlay').onclick = closeFicha;
+function closeFicha() {
+  document.getElementById('ficha').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// PANEL 1 — RANKING
+// ═══════════════════════════════════════════════════════════════════════
+let sortCol = 'indice', sortDir = -1, ramaFiltro = null, textFiltro = '';
+
+// KPIs
+function buildKPIs() {
+  const datos = DATOS.filter(d => d.campo !== 'Enseñanza militar');
+  const avg = v => (datos.reduce((s,d) => s + (d[v]||0), 0) / datos.length).toFixed(1);
+  const maxD = [...datos].sort((a,b) => b.t1 - a.t1)[0];
+  const minD = [...datos].sort((a,b) => a.t1 - b.t1)[0];
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Campos de estudio</div><div class="kpi-value">111</div><div class="kpi-sub">cohorte 2018-19</div></div>
+    <div class="kpi"><div class="kpi-label">Tasa afiliación media (1 año)</div><div class="kpi-value" style="color:var(--accent2)">${avg('t1')}%</div><div class="kpi-sub">SS — Total universidad</div></div>
+    <div class="kpi"><div class="kpi-label">Mayor empleabilidad</div><div class="kpi-value" style="color:#4ade80;font-size:15px">${maxD.campo}</div><div class="kpi-sub">${maxD.t1}% afiliados al año</div></div>
+    <div class="kpi"><div class="kpi-label">Menor empleabilidad</div><div class="kpi-value" style="color:#fb7185;font-size:15px">${minD.campo}</div><div class="kpi-sub">${minD.t1}% afiliados al año</div></div>
+    <div class="kpi"><div class="kpi-label">% Contratos indefinidos (media)</div><div class="kpi-value" style="color:var(--accent)">${avg('indef')}%</div><div class="kpi-sub">1 año post-egreso</div></div>
+  `;
+}
+
+// Rama chips
+function buildChips() {
+  const wrap = document.getElementById('rama-chips');
+  wrap.innerHTML = `<button class="chip active" data-rama="">Todas</button>` +
+    RAMAS.map(r => `<button class="chip" data-rama="${r}" style="--c:${RAMA_COLOR[r]}">${r}</button>`).join('');
+  wrap.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      wrap.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      ramaFiltro = c.dataset.rama || null;
+      renderTabla();
+    });
+  });
+  // Style active chips with rama color
+  wrap.querySelectorAll('.chip[data-rama]').forEach(c => {
+    const r = c.dataset.rama;
+    if (r && RAMA_COLOR[r]) {
+      c.style.setProperty('color', RAMA_COLOR[r]);
+      c.addEventListener('mouseenter', () => { if(!c.classList.contains('active')) c.style.borderColor = RAMA_COLOR[r]; });
+      c.addEventListener('mouseleave', () => { if(!c.classList.contains('active')) c.style.borderColor = ''; });
+    }
+  });
+}
+
+function getFiltrado() {
+  return DATOS
+    .filter(d => !ramaFiltro || d.rama === ramaFiltro)
+    .filter(d => !textFiltro || d.campo.toLowerCase().includes(textFiltro));
+}
+
+function renderTabla() {
+  const datos = [...getFiltrado()].sort((a,b) => sortDir * ((b[sortCol]||0) - (a[sortCol]||0)));
+  const maxVal = Math.max(...DATOS.map(d => d[sortCol]||0));
+  const tbody = document.getElementById('ranking-tbody');
+  tbody.innerHTML = datos.map((d, i) => {
+    const color = RAMA_COLOR[d.rama] || '#888';
+    const barW = Math.round((d[sortCol]||0) / maxVal * 80);
+    return `<tr style="cursor:pointer" onclick="openFicha(DATOS.find(x=>x.campo==='${d.campo.replace(/'/g,"\\'")}'))">
+      <td class="rank-num">${i+1}</td>
+      <td><strong style="font-size:12px">${d.campo}</strong></td>
+      <td>${ramaBadge(d.rama)}</td>
+      <td>
+        <span style="font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent)">${d.indice}</span>
+        <span class="bar-inline" style="width:${barW}px;background:${color}66;margin-left:6px"></span>
+      </td>
+      <td style="font-variant-numeric:tabular-nums">${d.t1}%</td>
+      <td style="font-variant-numeric:tabular-nums">${d.t2 ?? '—'}%</td>
+      <td style="font-variant-numeric:tabular-nums">${d.t4 ?? '—'}%</td>
+      <td style="font-variant-numeric:tabular-nums">${d.indef}%</td>
+      <td style="font-variant-numeric:tabular-nums">${d.grupo_tit}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// Sort by header click
+document.querySelectorAll('#ranking-table th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) { sortDir *= -1; }
+    else { sortCol = col; sortDir = -1; }
+    document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.textContent = th.textContent.replace(/[↑↓]/g,'').trim() + (sortDir === -1 ? ' ↓' : ' ↑');
+    renderTabla();
+  });
+});
+
+document.getElementById('buscar').addEventListener('input', e => {
+  textFiltro = e.target.value.toLowerCase();
+  renderTabla();
+});
+document.getElementById('sort-by').addEventListener('change', e => {
+  sortCol = e.target.value;
+  renderTabla();
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// PANEL 2 — EVOLUCIÓN TEMPORAL (Line chart)
+// ═══════════════════════════════════════════════════════════════════════
+function buildSelects() {
+  const opts = DATOS.map(d => `<option value="${d.campo}">${d.campo}</option>`).join('');
+  document.getElementById('campo-select').innerHTML = `<option value="">— Seleccionar titulación principal —</option>` + opts;
+  document.getElementById('compare-select').innerHTML = `<option value="">— Comparar con otra titulación (opcional) —</option>` + opts;
+  // Defaults
+  document.getElementById('campo-select').value = 'Desarrollo de software y de aplicaciones';
+  document.getElementById('compare-select').value = 'Medicina';
+  drawLineChart();
+  drawPieRama();
+}
+
+function drawLineChart() {
+  const c1 = DATOS.find(d => d.campo === document.getElementById('campo-select').value);
+  const c2val = document.getElementById('compare-select').value;
+  const c2 = c2val ? DATOS.find(d => d.campo === c2val) : null;
+
+  const svg = d3.select('#line-chart');
+  svg.selectAll('*').remove();
+
+  const W = Math.min(900, document.getElementById('tab-evolucion').offsetWidth - 40);
+  const H = 300, margin = {top:20, right:20, bottom:40, left:50};
+  const iw = W - margin.left - margin.right, ih = H - margin.top - margin.bottom;
+
+  svg.attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const years = [1, 2, 3, 4];
+  const ymax = 105;
+  const x = d3.scaleLinear().domain([1,4]).range([0,iw]);
+  const y = d3.scaleLinear().domain([0,ymax]).range([ih,0]);
+
+  // Grid
+  g.append('g').attr('class','grid').call(
+    d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat('')
+  ).selectAll('line').style('stroke','#30363d').style('stroke-dasharray','3,3');
+  g.select('.grid .domain').remove();
+
+  // Axes
+  g.append('g').attr('transform',`translate(0,${ih})`).call(
+    d3.axisBottom(x).ticks(4).tickFormat(d => `${d} año${d>1?'s':''}`)
+  ).select('.domain').style('stroke','#30363d');
+  g.selectAll('.tick line').style('stroke','#30363d');
+  g.selectAll('.tick text').style('fill','#8b949e').style('font-size','12px');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => d+'%'))
+    .select('.domain').style('stroke','#30363d');
+  g.selectAll('.tick text').style('fill','#8b949e').style('font-size','12px');
+
+  // Media nacional reference line
+  const mediaLine = d3.line().x((_,i) => x(years[i])).y(d => y(d)).curve(d3.curveMonotoneX);
+  const mediaNac = DATOS.filter(d => d.campo !== 'Enseñanza militar');
+  const mediaData = years.map(yr => d3.mean(mediaNac, d => d[`t${yr}`]));
+  g.append('path').datum(mediaData)
+    .attr('fill','none').attr('stroke','#30363d').attr('stroke-width',1.5)
+    .attr('stroke-dasharray','6,4').attr('d', mediaLine);
+  g.append('text').attr('x', x(4)+6).attr('y', y(mediaData[3]))
+    .attr('fill','#8b949e').attr('font-size',11).attr('dominant-baseline','middle')
+    .text('media');
+
+  function drawLine(d, color) {
+    if (!d) return;
+    const pts = years.map(yr => d[`t${yr}`]).filter(v => v != null);
+    const validYears = years.filter(yr => d[`t${yr}`] != null);
+    const lineData = validYears.map(yr => [yr, d[`t${yr}`]]);
+
+    const line = d3.line().x(pt => x(pt[0])).y(pt => y(pt[1])).curve(d3.curveMonotoneX);
+    g.append('path').datum(lineData).attr('fill','none').attr('stroke',color)
+      .attr('stroke-width',2.5).attr('d', line);
+
+    // Area
+    const area = d3.area().x(pt => x(pt[0])).y0(ih).y1(pt => y(pt[1])).curve(d3.curveMonotoneX);
+    g.append('path').datum(lineData).attr('fill',color).attr('opacity',.08).attr('d', area);
+
+    // Dots
+    lineData.forEach(pt => {
+      g.append('circle').attr('cx', x(pt[0])).attr('cy', y(pt[1])).attr('r',5)
+        .attr('fill', color).attr('stroke', '#0d1117').attr('stroke-width',2)
+        .style('cursor','pointer')
+        .on('mousemove', evt => showTip(`<strong>${d.campo}</strong>${pt[0]} año${pt[0]>1?'s':''}: <b>${pt[1]}%</b>`, evt.clientX, evt.clientY))
+        .on('mouseleave', hideTip);
+    });
+
+    // Label at last point
+    const last = lineData[lineData.length-1];
+    g.append('text').attr('x', x(last[0])+8).attr('y', y(last[1]))
+      .attr('fill', color).attr('font-size',11).attr('dominant-baseline','middle')
+      .text(`${last[1]}%`);
+  }
+
+  if (c1) drawLine(c1, RAMA_COLOR[c1.rama] || '#f0a500');
+  if (c2) drawLine(c2, RAMA_COLOR[c2.rama] || '#58a6ff');
+
+  // Legend
+  const legData = [c1,c2].filter(Boolean);
+  const leg = g.append('g').attr('transform',`translate(0,-4)`);
+  legData.forEach((d,i) => {
+    const color = RAMA_COLOR[d.rama] || '#888';
+    leg.append('circle').attr('cx', i*200).attr('cy', 0).attr('r',5).attr('fill',color);
+    leg.append('text').attr('x', i*200+12).attr('y',0).attr('dominant-baseline','middle')
+      .attr('fill','#e6edf3').attr('font-size',12).text(d.campo.length>28 ? d.campo.slice(0,26)+'…' : d.campo);
+  });
+}
+
+document.getElementById('campo-select').addEventListener('change', drawLineChart);
+document.getElementById('compare-select').addEventListener('change', drawLineChart);
+
+// Barchart por rama (media nacional comparativa)
+let pieRamaFiltro = null;
+
+function drawPieRama() {
+  const wrap = document.getElementById('pie-rama-wrap');
+  wrap.innerHTML = '';
+
+  const byRama = RAMAS.map(r => {
+    const ds = DATOS.filter(d => d.rama === r && d.campo !== 'Enseñanza militar');
+    return { rama: r, avg: d3.mean(ds, d => d.t1), n: ds.length };
+  }).sort((a,b) => b.avg - a.avg);
+
+  const totalAvg = d3.mean(byRama, d => d.avg);
+  const R = 160, r_inner = 70;
+  const W = R * 2 + 24, H = R * 2 + 24;
+
+  // ── SVG donut ──────────────────────────────────────────────────────
+  const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svgEl.setAttribute('width', W);
+  svgEl.setAttribute('height', H);
+  svgEl.style.overflow = 'visible';
+  wrap.appendChild(svgEl);
+
+  const svg = d3.select(svgEl);
+  const g = svg.append('g').attr('transform', `translate(${W/2},${H/2})`);
+
+  const pie = d3.pie().value(d => d.avg).sort(null);
+  const arc = d3.arc().innerRadius(r_inner).outerRadius(R - 4);
+  const arcHover = d3.arc().innerRadius(r_inner).outerRadius(R + 10);
+
+  const slices = g.selectAll('path').data(pie(byRama)).enter().append('path')
+    .attr('d', arc)
+    .attr('fill', d => RAMA_COLOR[d.data.rama] || '#888')
+    .attr('stroke', '#0d1117')
+    .attr('stroke-width', 2)
+    .attr('opacity', d => pieRamaFiltro && pieRamaFiltro !== d.data.rama ? 0.3 : 0.88)
+    .style('cursor', 'pointer')
+    .style('transition', 'opacity .2s')
+    .on('mousemove', (evt, d) => {
+      showTip(
+        `<strong>${d.data.rama}</strong>` +
+        `Tasa media: <b>${d.data.avg.toFixed(1)}%</b><br>` +
+        `Campos incluidos: <b>${d.data.n}</b><br>` +
+        `Peso en el total: <b>${((d.data.avg / byRama.reduce((s,x)=>s+x.avg,0))*100).toFixed(1)}%</b>`,
+        evt.clientX, evt.clientY
+      );
+      d3.select(evt.currentTarget).attr('d', arcHover).attr('opacity', 1);
+    })
+    .on('mouseleave', (evt, d) => {
+      hideTip();
+      d3.select(evt.currentTarget)
+        .attr('d', arc)
+        .attr('opacity', pieRamaFiltro && pieRamaFiltro !== d.data.rama ? 0.3 : 0.88);
+    })
+    .on('click', (evt, d) => {
+      if (pieRamaFiltro === d.data.rama) {
+        pieRamaFiltro = null;
+      } else {
+        pieRamaFiltro = d.data.rama;
+      }
+      // Sync with ranking rama filter
+      ramaFiltro = pieRamaFiltro;
+      document.querySelectorAll('#rama-chips .chip').forEach(c => {
+        c.classList.toggle('active', (!pieRamaFiltro && !c.dataset.rama) || c.dataset.rama === pieRamaFiltro);
+      });
+      renderTabla();
+      drawPieRama(); // redraw to update opacities
+    });
+
+  // ── Centro: valor total ──────────────────────────────────────────────
+  g.append('text')
+    .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+    .attr('dy', '-0.4em')
+    .attr('fill', '#e6edf3').attr('font-size', 26).attr('font-weight', 700)
+    .attr('font-family', "'DM Serif Display', serif").attr('font-style', 'italic')
+    .text(totalAvg.toFixed(1) + '%');
+
+  g.append('text')
+    .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+    .attr('dy', '1.2em')
+    .attr('fill', '#8b949e').attr('font-size', 11)
+    .text('media nacional');
+
+  // ── Leyenda lateral ──────────────────────────────────────────────────
+  const legDiv = document.createElement('div');
+  legDiv.style.cssText = 'display:flex;flex-direction:column;gap:7px;min-width:240px;';
+
+  byRama.forEach(d => {
+    const color = RAMA_COLOR[d.rama] || '#888';
+    const isActive = !pieRamaFiltro || pieRamaFiltro === d.rama;
+    const item = document.createElement('div');
+    item.style.cssText = `display:flex;align-items:center;gap:9px;cursor:pointer;opacity:${isActive ? 1 : 0.35};transition:opacity .2s;`;
+    item.innerHTML = `
+      <div style="width:12px;height:12px;border-radius:3px;background:${color};flex-shrink:0"></div>
+      <div style="flex:1;font-size:12px;color:#e6edf3;font-family:'DM Sans',sans-serif;">${d.rama}</div>
+      <div style="font-size:13px;font-weight:700;color:${color};font-family:'DM Sans',sans-serif;min-width:42px;text-align:right">${d.avg.toFixed(1)}%</div>
+      <div style="font-size:11px;color:#8b949e;min-width:32px;text-align:right">${d.n} campos</div>
+    `;
+    item.addEventListener('click', () => {
+      pieRamaFiltro = pieRamaFiltro === d.rama ? null : d.rama;
+      ramaFiltro = pieRamaFiltro;
+      document.querySelectorAll('#rama-chips .chip').forEach(c => {
+        c.classList.toggle('active', (!pieRamaFiltro && !c.dataset.rama) || c.dataset.rama === pieRamaFiltro);
+      });
+      renderTabla();
+      drawPieRama();
+    });
+    item.addEventListener('mouseenter', () => {
+      if (!pieRamaFiltro) {
+        slices.attr('opacity', s => s.data.rama === d.rama ? 1 : 0.3);
+      }
+    });
+    item.addEventListener('mouseleave', () => {
+      if (!pieRamaFiltro) slices.attr('opacity', 0.88);
+    });
+    legDiv.appendChild(item);
+  });
+
+  wrap.appendChild(legDiv);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// PANEL 3 — DONUTS
+// ═══════════════════════════════════════════════════════════════════════
+let donutRamaActiva = null;
+
+function buildDonutKPIs() {
+  const total = DATOS.filter(d => d.campo !== 'Enseñanza militar');
+  const avgIndef = (total.reduce((s,d) => s+(d.indef||0),0)/total.length).toFixed(1);
+  const avgAfil  = (total.reduce((s,d) => s+(d.t1||0),0)/total.length).toFixed(1);
+  const topRama  = Object.entries(
+    RAMAS.reduce((acc,r) => {
+      const ds = total.filter(d=>d.rama===r);
+      acc[r] = d3.mean(ds, d=>d.t1);
+      return acc;
+    }, {})
+  ).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('donut-kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Tasa afiliación media (1 año)</div><div class="kpi-value" style="color:var(--accent2)">${avgAfil}%</div><div class="kpi-sub">media 111 campos</div></div>
+    <div class="kpi"><div class="kpi-label">% Contratos indefinidos (media)</div><div class="kpi-value" style="color:var(--accent)">${avgIndef}%</div><div class="kpi-sub">1 año post-egreso</div></div>
+    <div class="kpi"><div class="kpi-label">Rama con mayor afiliación</div><div class="kpi-value" style="font-size:14px;color:#4ade80">${topRama[0]}</div><div class="kpi-sub">${topRama[1].toFixed(1)}% media</div></div>
+    <div class="kpi"><div class="kpi-label">Ramas analizadas</div><div class="kpi-value" style="color:var(--blue)">${RAMAS.length}</div><div class="kpi-sub">campos de conocimiento</div></div>
+  `;
+}
+
+function drawDonutAfil() {
+  const container = document.getElementById('donut-afil').parentElement;
+  const SIZE = Math.min(container.offsetWidth - 40, 340);
+  const cx = SIZE / 2, cy = SIZE / 2;
+  const outerR = SIZE * 0.42, innerR = SIZE * 0.25;
+
+  const byRama = RAMAS.map(r => {
+    const ds = DATOS.filter(d => d.rama === r && d.campo !== 'Enseñanza militar');
+    return { rama: r, val: d3.mean(ds, d => d.t1), n: ds.length };
+  });
+
+  const pie = d3.pie().value(d => d.val).sort(null);
+  const arc = d3.arc().innerRadius(innerR).outerRadius(outerR);
+  const arcHover = d3.arc().innerRadius(innerR).outerRadius(outerR + 10);
+
+  const svg = d3.select('#donut-afil')
+    .attr('width', SIZE).attr('height', SIZE + 20);
+  svg.selectAll('*').remove();
+  const g = svg.append('g').attr('transform', `translate(${cx},${cy})`);
+
+  // Centre text
+  const centerLabel = g.append('text').attr('text-anchor','middle')
+    .attr('dy','-0.2em').attr('fill','#e6edf3').attr('font-size', SIZE*0.07)
+    .attr('font-weight','600').text('Media');
+  const centerSub = g.append('text').attr('text-anchor','middle')
+    .attr('dy','1.1em').attr('fill','#8b949e').attr('font-size', SIZE*0.055)
+    .text('afiliación');
+
+  const slices = g.selectAll('path').data(pie(byRama)).enter().append('path')
+    .attr('d', arc)
+    .attr('fill', d => RAMA_COLOR[d.data.rama] || '#888')
+    .attr('stroke', '#0d1117').attr('stroke-width', 2)
+    .attr('opacity', d => donutRamaActiva && donutRamaActiva !== d.data.rama ? 0.3 : 0.85)
+    .style('cursor', 'pointer')
+    .on('mousemove', (evt, d) => {
+      showTip(
+        `<strong>${d.data.rama}</strong>Media afiliación: <b>${d.data.val.toFixed(1)}%</b><br>Campos de estudio: <b>${d.data.n}</b>`,
+        evt.clientX, evt.clientY
+      );
+      d3.select(evt.currentTarget).transition().duration(150).attr('d', arcHover(d));
+    })
+    .on('mouseleave', (evt, d) => {
+      hideTip();
+      d3.select(evt.currentTarget).transition().duration(150).attr('d', arc(d));
+    })
+    .on('click', (evt, d) => {
+      const nueva = donutRamaActiva === d.data.rama ? null : d.data.rama;
+      donutRamaActiva = nueva;
+      // Update opacity all slices
+      slices.attr('opacity', s =>
+        !donutRamaActiva || donutRamaActiva === s.data.rama ? 0.9 : 0.25
+      );
+      centerLabel.text(nueva ? d.data.val.toFixed(1)+'%' : 'Media');
+      centerSub.text(nueva ? nueva.split(' ')[0] : 'afiliación');
+      updateDonutContrato(nueva);
+      updateDonutTable(nueva);
+    });
+
+  // Pct labels on larger slices
+  pie(byRama).forEach(d => {
+    const mid = (d.startAngle + d.endAngle) / 2;
+    const span = d.endAngle - d.startAngle;
+    if (span < 0.35) return;
+    const pos = arc.centroid(d);
+    g.append('text')
+      .attr('x', pos[0]).attr('y', pos[1])
+      .attr('text-anchor','middle').attr('dominant-baseline','middle')
+      .attr('fill','#0d1117').attr('font-size', SIZE * 0.045).attr('font-weight','700')
+      .text(d.data.val.toFixed(1)+'%');
+  });
+
+  // Legend below
+  const leg = svg.append('g').attr('transform', `translate(4, ${SIZE + 4})`);
+}
+
+function updateDonutContrato(rama) {
+  document.getElementById('donut2-rama').textContent = rama || 'Todas las ramas';
+  document.getElementById('donut2-rama').style.color = rama ? RAMA_COLOR[rama] : 'var(--accent)';
+
+  const ds = rama
+    ? DATOS.filter(d => d.rama === rama && d.campo !== 'Enseñanza militar')
+    : DATOS.filter(d => d.campo !== 'Enseñanza militar');
+
+  const indef = d3.mean(ds, d => d.indef);
+  const temp  = 100 - indef;
+
+  const container = document.getElementById('donut-contrato').parentElement;
+  const SIZE = Math.min(container.offsetWidth - 40, 340);
+  const cx = SIZE / 2, cy = SIZE / 2;
+  const outerR = SIZE * 0.42, innerR = SIZE * 0.25;
+
+  const pieData = [
+    { label: 'Indefinidos', val: indef, color: '#3fb950' },
+    { label: 'Temporales',  val: temp,  color: '#ff7b72' },
+  ];
+
+  const pie = d3.pie().value(d => d.val).sort(null);
+  const arc = d3.arc().innerRadius(innerR).outerRadius(outerR);
+  const arcH = d3.arc().innerRadius(innerR).outerRadius(outerR + 10);
+
+  const svg = d3.select('#donut-contrato').attr('width', SIZE).attr('height', SIZE + 36);
+  svg.selectAll('*').remove();
+  const g = svg.append('g').attr('transform', `translate(${cx},${cy})`);
+
+  // Centre
+  g.append('text').attr('text-anchor','middle').attr('dy','-0.2em')
+    .attr('fill','#3fb950').attr('font-size', SIZE*0.09).attr('font-weight','700')
+    .text(indef.toFixed(1)+'%');
+  g.append('text').attr('text-anchor','middle').attr('dy','1.1em')
+    .attr('fill','#8b949e').attr('font-size', SIZE*0.055).text('indefinidos');
+
+  g.selectAll('path').data(pie(pieData)).enter().append('path')
+    .attr('d', arc)
+    .attr('fill', d => d.data.color)
+    .attr('stroke','#0d1117').attr('stroke-width',2).attr('opacity',0.88)
+    .style('cursor','default')
+    .on('mousemove', (evt, d) =>
+      showTip(`<strong>${d.data.label}</strong><b>${d.data.val.toFixed(1)}%</b>`, evt.clientX, evt.clientY))
+    .on('mouseleave', hideTip)
+    .on('mouseenter', (evt,d) =>
+      d3.select(evt.currentTarget).transition().duration(120).attr('d', arcH(d)))
+    .on('mouseleave', (evt,d) => {
+      hideTip();
+      d3.select(evt.currentTarget).transition().duration(120).attr('d', arc(d));
+    });
+
+  // Labels
+  pie(pieData).forEach(d => {
+    const pos = arc.centroid(d);
+    g.append('text').attr('x',pos[0]).attr('y',pos[1])
+      .attr('text-anchor','middle').attr('dominant-baseline','middle')
+      .attr('fill','#0d1117').attr('font-size',SIZE*0.06).attr('font-weight','700')
+      .text(d.data.val.toFixed(1)+'%');
+  });
+
+  // Bottom legend
+  const lx = [SIZE*0.15, SIZE*0.55];
+  pieData.forEach((d, i) => {
+    svg.append('circle').attr('cx', lx[i]).attr('cy', SIZE+20).attr('r',5).attr('fill',d.color);
+    svg.append('text').attr('x', lx[i]+10).attr('y', SIZE+20)
+      .attr('dominant-baseline','middle').attr('fill','#8b949e').attr('font-size',11)
+      .text(d.label);
+  });
+}
+
+function updateDonutTable(rama) {
+  const label = rama || 'Todas las ramas';
+  document.getElementById('donut-table-rama').textContent = label;
+  if (rama) document.getElementById('donut-table-rama').style.color = RAMA_COLOR[rama];
+  else document.getElementById('donut-table-rama').style.color = 'var(--accent)';
+
+  const ds = (rama
+    ? DATOS.filter(d => d.rama === rama)
+    : [...DATOS]
+  ).filter(d => d.campo !== 'Enseñanza militar')
+   .sort((a,b) => b.t1 - a.t1);
+
+  document.getElementById('donut-tbody').innerHTML = ds.map((d,i) => `
+    <tr style="cursor:pointer" onclick="openFicha(DATOS.find(x=>x.campo==='${d.campo.replace(/'/g,"\\'")}'))">
+      <td class="rank-num">${i+1}</td>
+      <td><strong style="font-size:12px">${d.campo}</strong><br><span style="font-size:11px;color:var(--muted)">${d.rama}</span></td>
+      <td style="font-variant-numeric:tabular-nums">${d.t1}%
+        <span class="bar-inline" style="width:${Math.round(d.t1*0.6)}px;background:${RAMA_COLOR[d.rama]}55;margin-left:4px"></span>
+      </td>
+      <td style="font-variant-numeric:tabular-nums">${d.t4 ?? '—'}%</td>
+      <td style="font-variant-numeric:tabular-nums">
+        <span style="color:#3fb950;font-weight:600">${d.indef}%</span>
+        <span style="color:var(--muted);font-size:11px"> / ${(100-d.indef).toFixed(1)}%</span>
+      </td>
+      <td><span style="font-weight:600;color:var(--accent)">${d.indice}</span></td>
+    </tr>`
+  ).join('');
+}
+
+function initDonuts() {
+  buildDonutKPIs();
+  drawDonutAfil();
+  updateDonutContrato(null);
+  updateDonutTable(null);
+}
+
+function redrawDonuts() {
+  drawDonutAfil();
+  updateDonutContrato(donutRamaActiva);
+  updateDonutTable(donutRamaActiva);
+}
+// ═══════════════════════════════════════════════════════════════════════
+// PANEL 4 — RAMAS
+// ═══════════════════════════════════════════════════════════════════════
+function drawRamaCharts() {
+  // Bar 1: media tasa afiliacion
+  const byRama1 = RAMAS.map(r => {
+    const ds = DATOS.filter(d => d.rama===r && d.campo !== 'Enseñanza militar');
+    return { rama: r, val: d3.mean(ds, d=>d.t1) };
+  }).sort((a,b)=>b.val-a.val);
+
+  drawHBar('#rama-bar1', byRama1, 'val', '%');
+
+  // Bar 2: % indefinidos
+  const byRama2 = RAMAS.map(r => {
+    const ds = DATOS.filter(d => d.rama===r);
+    return { rama: r, val: ds[0]?.indef ?? 0 };
+  }).sort((a,b)=>b.val-a.val);
+
+  drawHBar('#rama-bar2', byRama2, 'val', '%');
+
+  // Boxplot: range of indice per rama
+  drawBoxplot();
+}
+
+function drawHBar(selector, data, key, unit) {
+  const W = Math.min(440, (document.getElementById('tab-ramas').offsetWidth - 60) / 2);
+  const H = 280, margin = {top:10,right:60,bottom:30,left:170};
+  const iw = W - margin.left - margin.right, ih = H - margin.top - margin.bottom;
+
+  const svg = d3.select(selector).attr('width',W).attr('height',H);
+  svg.selectAll('*').remove();
+  const g = svg.append('g').attr('transform',`translate(${margin.left},${margin.top})`);
+
+  const y = d3.scaleBand().domain(data.map(d=>d.rama)).range([0,ih]).padding(.28);
+  const x = d3.scaleLinear().domain([0,100]).range([0,iw]);
+
+  g.append('g').call(d3.axisLeft(y)).selectAll('text')
+    .style('fill','#8b949e').style('font-size','11px');
+  g.selectAll('.domain,.tick line').style('stroke','#30363d');
+
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('y', d=>y(d.rama)).attr('height', y.bandwidth())
+    .attr('x',0).attr('width', d=>x(d[key])).attr('rx',3)
+    .attr('fill', d=>RAMA_COLOR[d.rama]||'#888').attr('opacity',.85);
+
+  data.forEach(d => {
+    g.append('text').attr('x', x(d[key])+6).attr('y', y(d.rama)+y.bandwidth()/2)
+      .attr('dominant-baseline','middle').attr('fill', RAMA_COLOR[d.rama]).attr('font-size',11).attr('font-weight',600)
+      .text(d[key].toFixed(1)+unit);
+  });
+}
+
+function drawBoxplot() {
+  const W = Math.min(900, document.getElementById('tab-ramas').offsetWidth - 40);
+  const H = 300, margin = {top:10,right:20,bottom:80,left:50};
+  const iw = W-margin.left-margin.right, ih = H-margin.top-margin.bottom;
+
+  const byRama = RAMAS.map(r => {
+    const vals = DATOS.filter(d=>d.rama===r && d.indice && d.campo!=='Enseñanza militar').map(d=>d.indice).sort(d3.ascending);
+    return {
+      rama: r,
+      min: d3.min(vals), q1: d3.quantile(vals,.25),
+      med: d3.quantile(vals,.5), q3: d3.quantile(vals,.75), max: d3.max(vals),
+      mean: d3.mean(vals)
+    };
+  }).sort((a,b)=>b.med-a.med);
+
+  const svg = d3.select('#boxplot-chart').attr('width',W).attr('height',H);
+  svg.selectAll('*').remove();
+  const g = svg.append('g').attr('transform',`translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(byRama.map(d=>d.rama)).range([0,iw]).padding(.3);
+  const y = d3.scaleLinear().domain([25,75]).range([ih,0]);
+
+  g.append('g').attr('transform',`translate(0,${ih})`).call(d3.axisBottom(x))
+    .selectAll('text').attr('transform','rotate(-30)').style('text-anchor','end')
+    .style('fill','#8b949e').style('font-size','11px');
+  g.append('g').call(d3.axisLeft(y).ticks(5)).selectAll('text').style('fill','#8b949e').style('font-size','11px');
+  g.selectAll('.domain,.tick line').style('stroke','#30363d');
+
+  byRama.forEach(d => {
+    const bw = x.bandwidth(), bx = x(d.rama), c = RAMA_COLOR[d.rama]||'#888';
+    // Whisker line
+    g.append('line').attr('x1',bx+bw/2).attr('x2',bx+bw/2)
+      .attr('y1',y(d.min)).attr('y2',y(d.max)).attr('stroke',c).attr('stroke-width',1.5);
+    // IQR box
+    g.append('rect').attr('x',bx).attr('width',bw)
+      .attr('y',y(d.q3)).attr('height',y(d.q1)-y(d.q3)).attr('rx',3)
+      .attr('fill',c).attr('opacity',.25).attr('stroke',c).attr('stroke-width',1.5);
+    // Median
+    g.append('line').attr('x1',bx).attr('x2',bx+bw)
+      .attr('y1',y(d.med)).attr('y2',y(d.med)).attr('stroke',c).attr('stroke-width',3);
+    // Mean dot
+    g.append('circle').attr('cx',bx+bw/2).attr('cy',y(d.mean)).attr('r',4)
+      .attr('fill',c).attr('stroke','#0d1117').attr('stroke-width',2);
+    // Label
+    g.append('text').attr('x',bx+bw/2).attr('y',y(d.max)-8)
+      .attr('text-anchor','middle').attr('fill',c).attr('font-size',10).attr('font-weight',600)
+      .text(d.med.toFixed(1));
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    const id = 'tab-'+tab.dataset.tab;
+    document.getElementById(id).classList.add('active');
+    // Redraw charts for active panel
+    if (tab.dataset.tab === 'evolucion') { drawLineChart(); drawPieRama(); }
+    if (tab.dataset.tab === 'scatter')   initDonuts();
+    if (tab.dataset.tab === 'ramas')     drawRamaCharts();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════
+buildKPIs();
+buildChips();
+renderTabla();
+buildSelects();
+
+// Resize
+window.addEventListener('resize', () => {
+  const active = document.querySelector('.tab.active')?.dataset.tab;
+  if (active === 'evolucion') { drawLineChart(); drawPieRama(); }
+  if (active === 'scatter')   redrawDonuts();
+  if (active === 'ramas')     drawRamaCharts();
+});
+</script>
+</body>
+</html>

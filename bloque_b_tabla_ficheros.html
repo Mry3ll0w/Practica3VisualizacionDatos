@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabla Resumen — Ficheros SIIU</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #0d1117;
+  --surface: #161b22;
+  --surface2:#21262d;
+  --border:  #30363d;
+  --text:    #e6edf3;
+  --muted:   #8b949e;
+  --accent:  #f0a500;
+  --blue:    #58a6ff;
+  --green:   #3fb950;
+  --font-d:  'DM Serif Display', Georgia, serif;
+  --font-b:  'DM Sans', system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-b);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.wrapper {
+  width: 100%;
+  max-width: 960px;
+}
+
+/* Header */
+.header { margin-bottom: 32px; }
+.tag {
+  display: inline-block;
+  background: rgba(240,165,0,.12);
+  color: var(--accent);
+  border: 1px solid rgba(240,165,0,.25);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+h1 {
+  font-family: var(--font-d);
+  font-size: 32px;
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+h1 em { font-style: italic; color: var(--accent); }
+.subtitle { color: var(--muted); font-size: 14px; }
+
+/* Table */
+.tbl-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+thead tr {
+  background: linear-gradient(90deg, #1a2535 0%, #161b22 100%);
+  border-bottom: 2px solid var(--accent);
+}
+
+th {
+  padding: 14px 18px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+th:first-child { color: var(--accent); }
+
+td {
+  padding: 16px 18px;
+  font-size: 13px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+tr:last-child td { border-bottom: none; }
+
+tr:hover td { background: var(--surface2); }
+
+/* Num badge */
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px; height: 28px;
+  background: rgba(240,165,0,.12);
+  border: 1px solid rgba(240,165,0,.25);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* File name cell */
+.file-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.file-ext {
+  display: inline-block;
+  background: rgba(88,166,255,.12);
+  color: var(--blue);
+  border: 1px solid rgba(88,166,255,.2);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.file-sub { color: var(--muted); font-size: 11px; margin-top: 3px; }
+
+/* Indicador cell */
+.ind-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.ind-desc { color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+/* Records */
+.records-big {
+  font-family: var(--font-d);
+  font-size: 22px;
+  color: var(--green);
+  font-style: italic;
+  white-space: nowrap;
+}
+.records-sub { color: var(--muted); font-size: 11px; margin-top: 3px; }
+
+/* Desagg cell */
+.desagg { font-size: 11px; color: var(--muted); line-height: 1.8; }
+.tag-small {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--text);
+  margin: 1px 2px 1px 0;
+}
+
+/* Footer note */
+.note {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 12px 18px;
+  background: var(--surface2);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.6;
+}
+.note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <div class="tag">Bloque B · Conjunto de datos</div>
+    <h1>Ficheros descargados del <em>SIIU</em></h1>
+    <p class="subtitle">Estadística de Afiliación a la SS de Egresados Universitarios — Ministerio de Ciencia, Innovación y Universidades · Edición 2024</p>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Fichero</th>
+          <th>Indicador medido</th>
+          <th>Registros</th>
+          <th>Desagregación disponible</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- 1 -->
+        <tr>
+          <td><span class="num">1</span></td>
+          <td>
+            <div class="file-name">Afiliacion_Tasa_Edad_Campo_Grado_Tot<span class="file-ext">XLSX</span></div>
+            <div class="file-sub">1.264 filas × 321 columnas · 2,4 MB</div>
+          </td>
+          <td>
+            <div class="ind-pill" style="background:rgba(63,185,80,.12);color:#3fb950;border:1px solid rgba(63,185,80,.25)">Tasa de afiliación a la SS (%)</div>
+            <div class="ind-desc">Porcentaje de egresados afiliados en t+1, t+2, t+3 y t+4 años post-egreso. Indicador central del proyecto.</div>
+          </td>
+          <td>
+            <div class="records-big">1.148</div>
+            <div class="records-sub">filas de datos<br>× 8 cohortes<br>× 4 años seguimiento</div>
+          </td>
+          <td>
+            <div class="desagg">
+              <span class="tag-small">108 campos ISCED</span>
+              <span class="tag-small">8 cohortes (2009-10 → 2018-19)</span>
+              <span class="tag-small">Edad (5 tramos)</span>
+              <span class="tag-small">Tipo universidad</span>
+              <span class="tag-small">Nacional / CCAA</span>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 2 -->
+        <tr>
+          <td><span class="num">2</span></td>
+          <td>
+            <div class="file-name">Tipo_Contrato_Nac_Rama_Grado_Univ<span class="file-ext">XLSX</span></div>
+            <div class="file-sub">635 filas × 193 columnas · 1,1 MB</div>
+          </td>
+          <td>
+            <div class="ind-pill" style="background:rgba(88,166,255,.12);color:#58a6ff;border:1px solid rgba(88,166,255,.25)">% Contratos indefinidos / temporales</div>
+            <div class="ind-desc">Distribución del tipo de contrato de los afiliados por cuenta ajena. Proxy de estabilidad laboral.</div>
+          </td>
+          <td>
+            <div class="records-big">622</div>
+            <div class="records-sub">filas de datos<br>× 8 cohortes<br>× 4 años seguimiento</div>
+          </td>
+          <td>
+            <div class="desagg">
+              <span class="tag-small">6 ramas de enseñanza</span>
+              <span class="tag-small">8 cohortes</span>
+              <span class="tag-small">Nacionalidad (española / extranjera)</span>
+              <span class="tag-small">Tipo universidad</span>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 3 -->
+        <tr>
+          <td><span class="num">3</span></td>
+          <td>
+            <div class="file-name">Afiliacion_Jornada_Edad_Ambito_CA_Master<span class="file-ext">CSV</span></div>
+            <div class="file-sub">2.821 filas · 4,8 MB · separador coma · ISO-8859-1</div>
+          </td>
+          <td>
+            <div class="ind-pill" style="background:rgba(167,139,250,.12);color:#a78bfa;border:1px solid rgba(167,139,250,.25)">% Jornada completa / parcial</div>
+            <div class="ind-desc">Tipo de jornada de los afiliados (tiempo completo, parcial ≥ media jornada, parcial &lt; media jornada). Nivel Máster.</div>
+          </td>
+          <td>
+            <div class="records-big">2.821</div>
+            <div class="records-sub">filas de datos<br>× 8 cohortes<br>× 17 CCAA</div>
+          </td>
+          <td>
+            <div class="desagg">
+              <span class="tag-small">5 ámbitos de estudio</span>
+              <span class="tag-small">17 CCAA</span>
+              <span class="tag-small">8 cohortes</span>
+              <span class="tag-small">Edad (5 tramos)</span>
+              <span class="tag-small">⚠ Solo nivel Máster</span>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 4 -->
+        <tr>
+          <td><span class="num">4</span></td>
+          <td>
+            <div class="file-name">Base_cotizacion_Edad_Ambito_Grado_Total<span class="file-ext">XLS</span></div>
+            <div class="file-sub">28 filas × 2 columnas · 48 KB · formato legacy</div>
+          </td>
+          <td>
+            <div class="ind-pill" style="background:rgba(240,165,0,.12);color:#f0a500;border:1px solid rgba(240,165,0,.25)">Base media de cotización anual (€)</div>
+            <div class="ind-desc">Anualización de la base por contingencias comunes de afiliados a tiempo completo. Proxy del salario bruto.</div>
+          </td>
+          <td>
+            <div class="records-big">12</div>
+            <div class="records-sub">celdas de valor<br>(agregado nacional<br>pública / privada)</div>
+          </td>
+          <td>
+            <div class="desagg">
+              <span class="tag-small">Resultado nacional agregado</span>
+              <span class="tag-small">Pública vs Privada</span>
+              <span class="tag-small">Cohorte 2009-10</span>
+              <span class="tag-small">⚠ Solo 1 cohorte disponible</span>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 5 -->
+        <tr>
+          <td><span class="num">5</span></td>
+          <td>
+            <div class="file-name">Grupo_Cotizacion_Edad_Rama_Grado_Tot<span class="file-ext">CSV</span></div>
+            <div class="file-sub">75 filas × 482 columnas · 3,2 MB · separador tabulador · ISO-8859-1</div>
+          </td>
+          <td>
+            <div class="ind-pill" style="background:rgba(251,113,133,.12);color:#fb7185;border:1px solid rgba(251,113,133,.25)">% Grupo de cotización (cualificación)</div>
+            <div class="ind-desc">Distribución por grupo de cotización SS: titulados (alta cualif.), medio y bajo. Proxy del nivel del puesto ocupado.</div>
+          </td>
+          <td>
+            <div class="records-big">71</div>
+            <div class="records-sub">filas de datos<br>× 8 cohortes<br>× 3 grupos</div>
+          </td>
+          <td>
+            <div class="desagg">
+              <span class="tag-small">6 ramas de enseñanza</span>
+              <span class="tag-small">8 cohortes (2009-10 → 2018-19)</span>
+              <span class="tag-small">Edad (5 tramos)</span>
+              <span class="tag-small">Tipo universidad</span>
+            </div>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <strong>Fuente:</strong> Todos los ficheros proceden del portal SIIU del Ministerio de Ciencia, Innovación y Universidades
+    (<em>estadisticas.universidades.gob.es</em>), publicados bajo licencia de datos abiertos reutilizables.
+    Los datos son registros administrativos de la Tesorería General de la Seguridad Social cruzados con el padrón universitario.
+    <strong>Cohortes utilizadas en el análisis:</strong> 2014-15 a 2018-19 · <strong>Total de combinaciones campo × cohorte × seguimiento analizadas: &gt; 90.000</strong>
+  </div>
+
+</div>
+</body>
+</html>
